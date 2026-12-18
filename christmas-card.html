@@ -925,7 +925,7 @@ function generatePuzzle(aVal, bVal){
             return { text:`（${E}的月 × ${L}的日 + ${L}的月 × ${E}的日）除以 100 的余数是多少？请填整数。`, answer:v }; },
     () => ({ text:`两人出生年份相差多少年？`, answer:B.y - A.y }),
     () => { const v = (A.s + B.s).split("").reduce((s,ch)=>s + +ch, 0);
-            return { text:`两个生日一共 8 位数字相加，和是多少？`, answer:v }; },
+            return { text:`把两个生日的 16 个数字逐个拆开相加（如 2001-01-01 记作 2+0+0+1+0+1+0+1），和是多少？`, answer:v }; },
     () => { const v = A.d * B.m * 3; return { text:`${E}的日 × ${L}的月 × 3，结果是多少？`, answer:v }; },
     () => { const v = digitAt(A.y,1) * digitAt(B.y,100) + A.m;
             return { text:`${E}出生年份的个位数字 × ${L}出生年份的百位数字，再 + ${E}的月份，结果是多少？`, answer:v }; },
