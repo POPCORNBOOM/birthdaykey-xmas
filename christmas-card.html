@@ -299,6 +299,26 @@
   #unlock .row{justify-content:center;margin-top:16px}
   .qtext{background:rgba(214,178,106,.07);border:1px solid rgba(214,178,106,.3);border-radius:12px;padding:11px 14px;margin:4px 0 10px;font-size:14px;line-height:1.7;color:#f1e4c3;font-family:"Noto Serif SC",serif}
 
+  /* ---------- passphrase ideas ---------- */
+  #pwdMeter{margin:7px 0 0;font-size:11.5px}
+  .panel .hint.ok{color:#9ec59a}
+  .panel .hint.short{color:#dfa784}
+  .ideas{margin-top:12px;border:1px solid rgba(214,178,106,.22);background:rgba(214,178,106,.05);border-radius:14px;padding:0 14px}
+  .ideas summary{cursor:pointer;list-style:none;padding:11px 22px 11px 0;position:relative;font-size:12.5px;color:#ecd9a8;letter-spacing:.03em;user-select:none}
+  .ideas summary::-webkit-details-marker{display:none}
+  .ideas summary::after{content:"+";position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--gold);line-height:1}
+  .ideas[open] summary::after{content:"−"}
+  .ideas[open] summary{padding-bottom:8px}
+  .ideas-lead{margin:0 0 8px;font-size:12px;color:var(--muted);line-height:1.65}
+  .ideas-lead b,.ideas-tip b{color:#ecd9a8;font-weight:500}
+  .ideas ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:7px}
+  .ideas li{font-size:12.5px;color:#d9cfb8;line-height:1.65;padding-left:14px;position:relative}
+  .ideas li::before{content:"";position:absolute;left:2px;top:.66em;width:5px;height:5px;border-radius:50%;background:rgba(214,178,106,.65)}
+  .ideas li b{color:#f1e3bd;font-weight:500}
+  .ideas li span{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:6px;background:rgba(0,0,0,.30);color:#c3b48d;font-size:11.5px}
+  .ideas-tip{margin:0 0 13px;padding-top:10px;border-top:1px dashed rgba(214,178,106,.2);font-size:12px;color:var(--muted);line-height:1.7}
+  .ideas code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#e6d5a8;background:rgba(0,0,0,.28);border-radius:5px;padding:1px 5px;white-space:nowrap}
+
   /* ---------- toast & footer ---------- */
   #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,90px);z-index:60;max-width:90vw;text-align:center;
     background:rgba(14,19,18,.92);border:1px solid var(--line-2);color:#f1e5c6;padding:12px 20px;border-radius:999px;font-size:13.5px;
@@ -406,8 +426,23 @@
       </select>
       <div id="pwdWrap">
         <label for="pwdInput">你们俩的专属暗号</label>
-        <input type="text" id="pwdInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如：热可可配初雪（至少 8 个字符）">
-        <p class="hint" style="margin-top:8px">别用生日、姓名、手机号这类能被查到的信息。暗号不会出现在链接里，请通过另一个渠道告诉对方。建议一句话或几个词的组合；大小写要一致，开头结尾的空格会自动忽略。</p>
+        <input type="text" id="pwdInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如：2023-09-01 第一条消息（至少 8 个字符）">
+        <p class="hint" id="pwdMeter">至少 8 个字符</p>
+        <p class="hint" style="margin-top:8px">别用生日、姓名、手机号这类能被查到的信息。暗号不会出现在链接里，请通过另一个渠道告诉对方。大小写要一致，开头结尾的空格会自动忽略。</p>
+        <details class="ideas">
+          <summary>没灵感？挑一件只有你们俩记得的事</summary>
+          <p class="ideas-lead">好暗号的标准：<b>不用提前商量，你们俩也能写出同一个答案</b>。选一件有唯一答案的小事：</p>
+          <ul>
+            <li><b>第一条消息</b>：你给 ta 发的第一条私信是哪一天？<span>2023-09-01 第一条消息</span></li>
+            <li><b>第一次见面</b>：第一次一起吃饭、看电影或旅行的日期和地点<span>2024-03-15 海底捞</span></li>
+            <li><b>书本签名</b>：你在 ta 书上签名时，尾巴拉了几厘米？<span>3.5cm 黑色中性笔</span></li>
+            <li><b>专属外号</b>：你给 ta 起的第一个外号，或 ta 回你的第一句话<span>小土豆 你才胖呢 哼</span></li>
+            <li><b>一起的糗事</b>：谁把奶茶洒在了谁的书上、谁迟到最久<span>奶茶洒在数学书上</span></li>
+            <li><b>共同的口头禅</b>：一起追的剧或打的游戏里，反复说的那句台词<span>打完这把就睡 真的</span></li>
+            <li><b>一笔小账</b>：第一次 AA 各自付了多少，或 ta 欠你的那顿饭<span>2024-06-01 欠一顿火锅</span></li>
+          </ul>
+          <p class="ideas-tip"><b>对答案的小技巧：</b>日期统一写成 <code>2023-09-01</code>，数字带上单位；太短的答案（比如只有 <code>3.5cm</code>）后面再拼一个只有你们知道的细节。别让对方猜，把「是哪件事、怎么写」直接告诉 ta。</p>
+        </details>
       </div>
       <div class="row">
         <button class="btn primary" type="button" id="genBtn">封缄并生成链接</button>
@@ -1076,6 +1111,14 @@ function currentSecret(){
   if([...phrase].length < 8) throw new Error("暗号至少 8 个字符，建议用一句话或几个词的组合");
   return {secret:passphraseSecret(phrase), encType:4};
 }
+function updatePwdMeter(){
+  const el = $("#pwdMeter"); if(!el) return;
+  const n = [...normalizePassphrase($("#pwdInput").value)].length;
+  if(!n){ el.textContent = "至少 8 个字符"; el.className = "hint"; }
+  else if(n < 8){ el.textContent = `已输入 ${n} 个字符，还差 ${8-n} 个（至少 8 个）`; el.className = "hint short"; }
+  else { el.textContent = `✓ 已输入 ${n} 个字符`; el.className = "hint ok"; }
+}
+$("#pwdInput").addEventListener("input", updatePwdMeter);
 $("#encMode").addEventListener("change", e => {
   $("#pwdWrap").style.display = e.target.value==="passphrase" ? "" : "none";
 });
