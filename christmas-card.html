@@ -398,26 +398,16 @@
 
     <section class="panel">
       <h2><span class="n">03</span>封缄 · 生成链接</h2>
-      <p class="hint">整张贺卡会编码进链接本身（本页没有后端）。推荐「生日谜题」：把两人的生日排序后当作种子，生成 1 道算术题；题目公开，答案就是钥匙，只有知道双方生日的人能算出来并在本地解开（AES-GCM）。答案和密钥都不会写进链接。</p>
+      <p class="hint">整张贺卡会编码进链接本身（本页没有后端）。推荐用一句只有你们俩知道的「专属暗号」封缄：暗号不写进链接，经 PBKDF2（60 万次）派生密钥、用 AES-GCM 在本地加密后才放进 <kbd>#c=…</kbd>。收件人输入同一句暗号就能拆开火漆，生日等个人信息不会出现在链接里。</p>
       <label for="encMode">加密方式</label>
       <select id="encMode">
-        <option value="secret" selected>共同秘密 · 生日谜题（推荐）</option>
-        <option value="password">自定义密码</option>
+        <option value="passphrase" selected>专属暗号（推荐）</option>
         <option value="none">不加密（公开链接）</option>
       </select>
-      <div id="secretWrap">
-        <label>两个人的生日（顺序不限）</label>
-        <div id="birthdaySteppers"></div>
-        <p class="hint" id="birthdayPairStatus" style="margin-top:8px">用加减按钮调好年月日，下面会实时显示生成的谜题。</p>
-        <div id="puzzlePreview" style="display:none">
-          <b>收件人会看到的谜题</b>
-          <ol id="puzzlePreviewList"></ol>
-        </div>
-        <p class="hint" style="margin-top:10px">同一对生日永远生成同一道题。</p>
-      </div>
-      <div id="pwdWrap" style="display:none">
-        <label for="pwdInput">访问密码</label>
-        <input type="text" id="pwdInput" placeholder="例如：merry2026">
+      <div id="pwdWrap">
+        <label for="pwdInput">你们俩的专属暗号</label>
+        <input type="text" id="pwdInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如：热可可配初雪（至少 8 个字符）">
+        <p class="hint" style="margin-top:8px">别用生日、姓名、手机号这类能被查到的信息。暗号不会出现在链接里，请通过另一个渠道告诉对方。建议一句话或几个词的组合；大小写要一致，开头结尾的空格会自动忽略。</p>
       </div>
       <div class="row">
         <button class="btn primary" type="button" id="genBtn">封缄并生成链接</button>
@@ -497,7 +487,7 @@
 <footer>
   <details>
     <summary>它是怎么加密的</summary>
-    页面是纯静态单文件，没有服务器数据库。选择「生日谜题」时，两人的生日先排序（顺序无关），再作为种子（FNV-1a + Mulberry32）挑出 1 道算术题；题目的正确答案就是密钥，经 PBKDF2 派生 AES-GCM 密钥加密后，把密文和题目一起放进链接的 <kbd>#c=…</kbd> 部分（答案不进链接）。收件人用双方生日算出答案，即可在本地解密；生日、答案和密钥都不会上传。
+    页面是纯静态单文件，没有服务器数据库。使用「专属暗号」封缄时，暗号本身不写进链接，只把随机盐、IV 和密文放进 <kbd>#c=…</kbd>；密钥由暗号经 PBKDF2-HMAC-SHA256（60 万次迭代）派生，再用 AES-256-GCM 加密整张贺卡，解密全部在浏览器本地完成。暗号不会上传到任何地方，链接里也不包含生日等个人信息。旧版本生成的生日谜题/共同秘密链接仍可按原来的方式解开。
   </details>
 </footer>
 
@@ -508,7 +498,7 @@
     <h3>这封信被火漆封住了</h3>
     <p id="unlockHint">寄卡人设置了访问密码，请输入密码在本地解密。密码不会被发送到任何服务器。</p>
     <div id="unlockPwdWrap">
-      <input type="text" id="unlockInput" placeholder="输入密码">
+      <input type="text" id="unlockInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入密码">
     </div>
     <div id="unlockSecretWrap" style="display:none">
       <p style="margin:0 0 6px">请用按钮调出你和寄卡人的两个生日（任意顺序）：</p>
@@ -1049,61 +1039,49 @@ function buildBirthdaySteppers(container, initPair, labels, onChange){
   });
   return { getPair: () => persons.map(compactDate) };
 }
-let senderSteppers = null;
-function updatePuzzlePreview(){
-  const status = $("#birthdayPairStatus"), box = $("#puzzlePreview");
-  if(!senderSteppers) return;
-  const pair = senderSteppers.getPair();
-  const pz = generatePuzzle(pair[0], pair[1]);
-  if(!pz){
-    box.style.display = "none";
-    status.textContent = "当前设置：" + fmtDate(pair[0]) + " / " + fmtDate(pair[1]) + " —— 两个生日不能相同，调一下任意一位即可。";
-    status.style.color = "#c62828";
-    return;
-  }
-  status.textContent = "✓ 当前设置：" + fmtDate(pair[0]) + " / " + fmtDate(pair[1]) + "（顺序不限）";
-  status.style.color = "#1e7a3c";
-  box.style.display = "";
-  $("#puzzlePreviewList").innerHTML = pz.questions.map(() => `<li></li>`).join("");
-  [...$("#puzzlePreviewList").children].forEach((li,i) => li.textContent = pz.questions[i]);
-}
-senderSteppers = buildBirthdaySteppers($("#birthdaySteppers"), DEFAULT_BDAYS, ["发件人的生日", "收件人的生日"], updatePuzzlePreview);
 let unlockSteppers = buildBirthdaySteppers($("#unlockSteppers"), DEFAULT_BDAYS, ["生日一", "生日二"], null);
-updatePuzzlePreview();
-async function deriveKey(password, salt){
+/* Legacy links (enc 1/2/3) used 120k PBKDF2 iterations; new passphrase links use 600k. */
+const PBKDF2_ITER_LEGACY = 120000;
+const PBKDF2_ITER = 600000;
+async function deriveKey(password, salt, iterations = PBKDF2_ITER_LEGACY){
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:120000,hash:"SHA-256"}, base, {name:"AES-GCM",length:256}, false, ["encrypt","decrypt"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations,hash:"SHA-256"}, base, {name:"AES-GCM",length:256}, false, ["encrypt","decrypt"]);
 }
 async function buildPayload(secret, encType, questions){
   if(!secret) return {v:1, enc:0, data:state};
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(secret, salt);
+  const iter = encType===4 ? PBKDF2_ITER : PBKDF2_ITER_LEGACY;
+  const key = await deriveKey(secret, salt, iter);
   const ct = await crypto.subtle.encrypt({name:"AES-GCM",iv}, key, new TextEncoder().encode(JSON.stringify(state)));
   const payload = {v:1, enc:encType, salt:bytesToB64Url(salt), iv:bytesToB64Url(iv), ct:bytesToB64Url(new Uint8Array(ct))};
   if(encType===3){ payload.v = 2; payload.questions = (questions || []).slice(0, 1); } // exactly one question; it is public, the answer is the key
+  if(encType===4){ payload.v = 3; payload.iter = iter; payload.kdf = "PBKDF2-SHA256"; } // shared passphrase, never stored in the link
   return payload;
 }
-/* enc: 0 = public, 1 = custom password, 2 = shared birthdays (legacy), 3 = birthday puzzle */
+/* enc: 0 = public, 1 = custom password (legacy), 2 = shared birthdays (legacy),
+   3 = birthday puzzle (legacy), 4 = shared passphrase (current default) */
+function normalizePassphrase(s){
+  return String(s||"").normalize("NFKC").trim().replace(/\s+/g, " ");
+}
+function passphraseSecret(s){
+  const phrase = normalizePassphrase(s);
+  return phrase ? "merrycard-passphrase-v1:" + phrase : null;
+}
 function currentSecret(){
   const mode = $("#encMode").value;
   if(mode==="none") return {secret:null, encType:0};
-  if(mode==="password"){
-    const pwd = $("#pwdInput").value.trim();
-    if(!pwd) throw new Error("请填写访问密码，或改选其他加密方式");
-    return {secret:pwd, encType:1};
-  }
-  const pair = senderSteppers.getPair();
-  const pz = generatePuzzle(pair[0], pair[1]);
-  if(!pz) throw new Error("两个生日不能相同，请用按钮把其中一个生日调成其他日期");
-  return {secret:puzzleSecretFromAnswers(pz.answers), encType:3, questions:pz.questions};
+  const phrase = normalizePassphrase($("#pwdInput").value);
+  if(!phrase) throw new Error("请先填写你们俩的专属暗号，或改选「不加密」");
+  if([...phrase].length < 8) throw new Error("暗号至少 8 个字符，建议用一句话或几个词的组合");
+  return {secret:passphraseSecret(phrase), encType:4};
 }
 $("#encMode").addEventListener("change", e => {
-  $("#secretWrap").style.display = e.target.value==="secret" ? "" : "none";
-  $("#pwdWrap").style.display = e.target.value==="password" ? "" : "none";
+  $("#pwdWrap").style.display = e.target.value==="passphrase" ? "" : "none";
 });
 async function decryptPayload(payload, password){
-  const key = await deriveKey(password, b64UrlToBytes(payload.salt));
+  const iter = payload.enc===4 ? (Number(payload.iter) || PBKDF2_ITER) : PBKDF2_ITER_LEGACY;
+  const key = await deriveKey(password, b64UrlToBytes(payload.salt), iter);
   const pt = await crypto.subtle.decrypt({name:"AES-GCM",iv:b64UrlToBytes(payload.iv)}, key, b64UrlToBytes(payload.ct));
   return JSON.parse(new TextDecoder().decode(pt));
 }
@@ -1121,9 +1099,8 @@ $("#genBtn").addEventListener("click", async () => {
   const link = await refreshLinkPreview(); if(!link) return;
   history.replaceState(null,"",link);
   const mode = $("#encMode").value;
-  toast(mode==="secret" ? "🔒 生日谜题链接已生成！把链接发给收件人，ta 算对这一道题就能打开（悄悄提醒 ta 用双方生日算）"
-       : mode==="password" ? "🔒 加密链接已生成！对方需要密码才能打开"
-       : "链接已生成，复制发给对方吧！");
+  toast(mode==="none" ? "链接已生成，复制发给对方吧！"
+       : "🔒 加密链接已生成！把链接和暗号分开发给收件人，ta 输入同一句暗号就能打开");
 });
 $("#copySoFarBtn").addEventListener("click", async () => {
   const link = await refreshLinkPreview(); if(!link) return;
@@ -1146,9 +1123,10 @@ async function loadFromHash(){
   if(!m) return false;
   let payload;
   try{ payload = decodePayload(m[1]); }catch(e){ toast("这个链接似乎损坏了，无法读取贺卡"); return false; }
-  if(payload.enc===1 || payload.enc===2 || payload.enc===3){
+  if(payload.enc===1 || payload.enc===2 || payload.enc===3 || payload.enc===4){
     pendingEncrypted = payload;
-    const isSecret = payload.enc===2, isPuzzle = payload.enc===3;
+    const isSecret = payload.enc===2, isPuzzle = payload.enc===3, isPhrase = payload.enc===4;
+    $("#unlockInput").placeholder = isPhrase ? "输入你们约定的暗号" : "输入密码";
     $("#unlockSecretWrap").style.display = isSecret ? "" : "none";
     $("#unlockPwdWrap").style.display = (!isSecret && !isPuzzle) ? "" : "none";
     const pzWrap = $("#unlockPuzzleWrap");
@@ -1174,7 +1152,9 @@ async function loadFromHash(){
       ? "题目在下方，答案就是打开贺卡的钥匙。"
       : isSecret
         ? "这是一张「共同秘密」贺卡：只有知道你和寄卡人两个生日的人才能解密。生日只在本地计算，不会上传。"
-        : "寄卡人设置了访问密码，请输入密码在本地解密。密码不会被发送到任何服务器。";
+        : isPhrase
+          ? "这是一张用「专属暗号」封缄的贺卡：输入你们俩约定的暗号，在本地解密。暗号不会被发送到任何服务器。"
+          : "寄卡人设置了访问密码，请输入密码在本地解密。密码不会被发送到任何服务器。";
     $("#unlock").classList.add("show");
     setTimeout(()=>{
       const f = isPuzzle ? $(".puzzle-answer") : $(isSecret ? "#unlockSteppers .stepper-btn" : "#unlockInput");
@@ -1201,6 +1181,9 @@ async function tryUnlock(){
     const pair = unlockSteppers.getPair();
     secret = sharedSecretFromDates(pair[0], pair[1]);
     if(!secret){ $("#unlockErr").textContent = "两个生日不能相同，请用按钮调一下其中一个。"; return; }
+  } else if(pendingEncrypted && pendingEncrypted.enc===4){
+    secret = passphraseSecret($("#unlockInput").value);
+    if(!secret){ $("#unlockErr").textContent = "请输入暗号。"; return; }
   } else {
     secret = $("#unlockInput").value.trim();
     if(!secret){ $("#unlockErr").textContent = "请输入密码。"; return; }
@@ -1215,7 +1198,9 @@ async function tryUnlock(){
       ? "答案不对，解密失败。检查一下：用的是你们俩真实的生日吗？算式里「较早/较晚出生的人」别弄反了。"
       : pendingEncrypted && pendingEncrypted.enc===2
         ? "生日对不上，解密失败。请确认两个生日都完整填对（年份别选错）。"
-        : "密码不对，再试一次（注意大小写）。";
+        : pendingEncrypted && pendingEncrypted.enc===4
+          ? "暗号不对，解密失败。再试一次（注意大小写和字词顺序）。"
+          : "密码不对，再试一次（注意大小写）。";
   }
 }
 $("#unlockBtn").addEventListener("click", tryUnlock);
